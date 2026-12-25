@@ -1,0 +1,113 @@
+% !TEX program = xelatex
+\documentclass[hyperref,a4paper,UTF8]{ctexart}
+
+\usepackage[left=2.50cm,right=2.50cm,top=2.50cm,bottom=2.50cm]{geometry}
+\usepackage[unicode=true,colorlinks,urlcolor=blue,linkcolor=blue,bookmarksnumbered=true]{hyperref}
+\usepackage{amsmath,amssymb,graphicx,enumerate,fancyhdr,xcolor,fontspec,titlesec,float,xurl}
+
+\pagestyle{fancy}
+\fancyhead[L]{}
+\fancyhead[R]{}
+\fancyfoot[C]{\thepage}
+\setlength{\headheight}{14pt}
+
+\titleformat{\section}
+{\normalfont\Large\bfseries}{\thesection}{1em}{}
+
+\title{2026.12.18胡潇屹学习科研周总结报告}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{本周工作与项目进展}
+
+\begin{enumerate}
+
+\item 搭建了\textbf{抓取六足的 MuJoCo 正面攀爬仿真环境并排查了跨引擎差异}。因新服务器无法运行旧版 Isaac Gym，在 CPU 上基于 MuJoCo 重建了正面攀爬仿真并接入原有控制器。测算显示规划轨迹下的准静态力矩低于舵机堵转上限，但闭环仿真在起点偏移下全部失败，标称工况也在后段三足支撑时翻倒。核对确认两套引擎在隐式位置驱动与显式力矩求解上存在本质差异，后续不再强行对齐旧仿真，转为结合实机录包校准舵机模型。
+
+\begin{center}
+\vspace{-4pt}
+\includegraphics[width=0.90\textwidth]{figures/fig1_mujoco_climb_audit.png}
+\vspace{-4pt}
+\end{center}
+
+\item 推进了\textbf{硕士论文复杂地形行走足力分配，排除了既有设想并建立纯机载力控方案}。仿真验证了“冻结已有强化学习步态叠加零空间重分配”的路线，发现原策略支撑足比例偏低且刚性位置跟踪易进入打滑区，据此排除该方案。随后改为解析步态配直接力矩全身二次规划，并重构了仅依赖编码器和 IMU 的纯机载估计器，在多类带噪仿真中全部稳定运行，斜坡单侧打滑与拟真电机工况下累计滑移较位置控制降低约六成。下一步需复核球形足端滚动带来的滑移口径并准备实机验证。
+
+\begin{center}
+\vspace{-4pt}
+\includegraphics[width=0.90\textwidth]{figures/fig2_scenA_wbc_summary.png}
+\vspace{-4pt}
+\end{center}
+
+\item 开展了\textbf{电磁吸附爬壁防脱落足力分配仿真与文献补检}。将统一接触力优化扩展到立面钢板、顶面和曲面钢管，针对总功率受限与锈蚀气隙退化，设计了兼顾功率分配与防单足意外脱落（N-1）的凸优化方案并完成批量闭环测试。在功率偏紧且线圈存在响应滞后时，引入 N-1 预防约束明显降低了单足脱附后的坠落率；功率充足、滞后很短或曲面钢管上优势有限。同期补检了六足力控与强化学习文献，后续先标定实机电磁铁真实滞后与吸力曲线，再锁定核心路线。
+
+\begin{center}
+\vspace{-4pt}
+\includegraphics[width=0.90\textwidth]{figures/fig3_scenB_n1_summary.png}
+\vspace{-4pt}
+\end{center}
+
+\end{enumerate}
+
+\section{论文阅读与学习}
+
+\subsection{High-Load-Density Electro-Permanent Magnetic Foot with Controllable Adhesion for Quadruped Wall-Climbing Robots}
+
+\begin{center}
+\vspace{-4pt}
+\includegraphics[width=0.82\textwidth]{figures/fig4_paper1_epm.png}
+\vspace{-4pt}
+\end{center}
+
+\begin{enumerate}
+
+\item \textbf{主要创新点：}\par\nopagebreak
+针对铁磁壁面四足爬壁机器人在涂漆或不平整表面吸力衰减、励磁不可控的问题，提出了一种带力反馈的环形海尔贝克电永磁足与闭环脉冲励磁方案。结构上通过分布式磁路降低对气隙变化和局部缺损的敏感度并减轻自重；驱动侧用柔性压力传感器构建两段式闭环充磁，先预励磁确认贴合再饱和充磁，并在吸附期间持续监测异常。
+
+\item \textbf{主要研究工作：}\par\nopagebreak
+作者对比优化了三种电永磁拓扑，所提单足自重 272~g，在钢板上法向吸力超过 1000~N，充退磁切换耗时约 20--35~ms 且稳态近零功耗。集成到 Unitree Go2 后完成了顶面与立面负重静载测试，并在漆面立墙、穿孔钢板和薄曲面钢壁上实现了稳定攀爬。
+
+\item \textbf{研究启发：}\par\nopagebreak
+论文给出的脉冲电永磁实测切换时间正好落在本周仿真的有效滞后区间附近，也说明开环脉冲在气隙波动下容易充磁失败，必须把接触力监测接入励磁闭环，对后续实机标定吸附足和设计贴合判据有直接参考价值。
+
+\item \textbf{存在的不足与思考：}\par\nopagebreak
+整机爬壁仍采用常规预定义步态 MPC，尚未将各足实时吸力余量耦合进多足协同力分配，缺少应对单足突发脱附的预防性冗余机制；足底柔性压力传感器在长期大法向载荷下的漂移与耐久度也未充分验证。
+
+\end{enumerate}
+
+\subsection{LoNG: Learning Unified Humanoid Locomotion, Navigation, and Gaze}
+
+\begin{center}
+\vspace{-4pt}
+\includegraphics[width=0.84\textwidth]{figures/fig5_paper2_long.png}
+\vspace{-4pt}
+\end{center}
+
+\begin{enumerate}
+
+\item \textbf{主要创新点：}\par\nopagebreak
+针对人形机器人把平衡控制、长程绕障导航与主动转头视野统一到单策略时的时间尺度冲突，论文不拆分层控制器，而是把稳定性与导航奖励分到两个不同折扣因子的评判网络中，各自归一化后再合并更新。感知侧把颈部关节纳入策略动作，用未来实际到达方向自监督引导视线，并把深度图重投影到机身局部高程网格配合循环记忆融合多帧视野。
+
+\item \textbf{主要研究工作：}\par\nopagebreak
+作者在包含楼梯、踏脚石、沟槽和迷宫的仿真环境中做了消融，证明区分长短视界比单纯拆分网络更关键，在迷宫场景下的成功率大幅高于单视界基线和方向引导奖励。策略直接部署到搭载双目相机和激光雷达的 Unitree G1 真机，在室外长楼梯和室内办公楼中完成了自主绕障、跨沟及窄通道收臂避碰。
+
+\item \textbf{研究启发：}\par\nopagebreak
+在六足上用强化学习调节底层足力分配参数时，同样面临短时防滑与长时能耗的目标冲突。通过不同折扣因子的双评判网络隔离快慢两类奖励，为后续强化学习参数整定提供了直接的训练思路。
+
+\item \textbf{存在的不足与思考：}\par\nopagebreak
+真机仍依赖激光雷达状态估计，深度重投影对外参标定和时间同步误差较敏感；局部高程网格覆盖范围有限，遇到大尺度死胡同仍靠局部试探，且当前只考虑几何避碰，尚未引入接触力交互。
+
+\end{enumerate}
+
+\section{下一阶段工作计划}
+
+\begin{enumerate}
+
+\item 将平地步行优化部署到抓取六足实机完成对照测试，并采集实机攀爬录包用于校准 MuJoCo 舵机与接触模型。
+
+\item 实测电磁吸附足的吸力上升时间、气隙-吸力曲线与功率上限，同步复核行走仿真的滑移口径并收敛学位论文路线。
+
+\end{enumerate}
+
+\end{document}

@@ -1,0 +1,34 @@
+# 复制为 config.yaml 后按个人环境修改（config.yaml 已在 .gitignore 中忽略）
+
+author:
+  name: "张三"
+  report_title_suffix: "学习科研周总结报告"
+
+paths:
+  # 历期周报输出根目录，每期自动建 weekly_report_YYYYMMDD/
+  output_root: "~/weekly_reports"
+  # 往期周报 PDF 备选检索目录（用于防重复与衔接上周计划）
+  archive_pdf_dir: "~/Downloads"
+  # Zotero 本地存储目录（自动检索近期新增 PDF 与 .zotero-reader-state）
+  zotero_storage: "~/Zotero/storage"
+
+sources:
+  # 本周需要扫描 git log 的科研代码仓库列表
+  git_repos:
+    - path: "~/projects/robot_control"
+      handoff_file: "HANDOFF.md"
+    - path: "~/projects/perception_stack"
+  # 论文草稿、实验报告与项目笔记目录
+  doc_dirs:
+    - "~/Documents/thesis"
+    - "~/Documents/experiments"
+
+report:
+  # 目标页数区间
+  target_pages: "3-4"
+  # 每周论文阅读篇数
+  paper_count: 2
+  # 可选：优先参考的往期终稿风格范例路径
+  style_references:
+    - "examples/20261211/main.tex"
+    - "examples/20261218/main.tex"

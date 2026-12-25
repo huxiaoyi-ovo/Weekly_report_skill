@@ -1,0 +1,116 @@
+% !TEX program = xelatex
+\documentclass[hyperref,a4paper,UTF8]{ctexart}
+
+\usepackage[left=2.50cm,right=2.50cm,top=2.50cm,bottom=2.50cm]{geometry}
+\usepackage[unicode=true,colorlinks,urlcolor=blue,linkcolor=blue,bookmarksnumbered=true]{hyperref}
+\usepackage{amsmath,amssymb,graphicx,enumerate,fancyhdr,xcolor,fontspec,titlesec,float,xurl}
+
+\pagestyle{fancy}
+\fancyhead[L]{}
+\fancyhead[R]{}
+\fancyfoot[C]{\thepage}
+\setlength{\headheight}{14pt}
+
+\titleformat{\section}
+{\normalfont\Large\bfseries}{\thesection}{1em}{}
+
+\title{2026.12.11胡潇屹学习科研周总结报告}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{本周工作与项目进展}
+
+\begin{enumerate}
+
+\item 完成了\textbf{六足机器人连杆受力仿真测算与载荷整理}。紧接上周的关节力矩测算，这周改由关节力矩反解足端反力、再用牛顿-欧拉方程反推各连杆的轴力、剪力、弯矩和扭矩，覆盖正面攀爬和平地步行工况。结果表明，攀爬仍是主要控制工况，载荷集中在左右后腿，弯矩和扭矩受舵机刚度影响较大。目前已整理出测试报告和有限元载荷表，待实机称重与舵机刚度实测后再校准复跑。
+
+\begin{center}
+\vspace{-4pt}
+\includegraphics[height=9.4cm]{figures/fig1_link_load_summary.png}
+\vspace{-4pt}
+\end{center}
+
+\item 完成了\textbf{平地步行实机诊断、控制优化与新舵机对比测试}。真机测试发现，0.20~m/s 步行时实际推进只有指令的一半左右，主因是串口总线占空高且节点异步导致约 100~ms 反馈延迟，原有单帧限幅把关节速度压低，叠加落地负载下中腿下垂。据此调整了限幅基准、步行步态时序并改为舵机同拍写入，在舵机在环仿真中推进比提升到 84\%--92\%，待上实机对照验证。同期对候选新舵机做了单腿回放对比，发现其内部加减速偏软，后续调大加速度参数再复测。
+
+\begin{center}
+\vspace{-4pt}
+\includegraphics[width=0.80\textwidth]{figures/fig2a_real_walk_diag.png}
+\vspace{4pt}
+
+\includegraphics[width=0.82\textwidth]{figures/fig2b_walk_opt_bench.png}
+\vspace{-4pt}
+\end{center}
+
+\item 梳理了\textbf{硕士论文研究路线与先期验证方案}。核查了电机六足平台在静摩擦死区和通信延迟下的约束，对比几条方向后，先尝试在多足支撑的内力零空间里重分配切向力，用于抑制斜坡和局部湿滑时的打滑，并定了下周的仿真判停实验与真机台秤摸底计划。
+
+\begin{center}
+\vspace{-4pt}
+\includegraphics[width=0.82\textwidth]{figures/fig3_nullspace_demo.png}
+\vspace{-4pt}
+\end{center}
+
+\end{enumerate}
+
+\section{论文阅读与学习}
+
+\subsection{BALANCE: Body-Aware Locomotion With Adaptive Networked Critics and Estimation for Conflicting Objectives on Legged Robots}
+
+\begin{center}
+\vspace{-4pt}
+\includegraphics[width=0.80\textwidth]{figures/fig4_paper_balance_pipeline.png}
+\vspace{-4pt}
+\end{center}
+
+\begin{enumerate}
+
+\item \textbf{主要创新点：}\par\nopagebreak
+针对足式机器人在复杂地形上同时兼顾高速移动和欠驱动负载稳定时的目标冲突，论文用两个独立评判网络分别估计运动奖励和平衡奖励，减轻单网络训练时的梯度干扰，并按地形难度逐步调高运动权重。状态估计也拆成两路，分别估计负载物理参数和机身速度、地形隐特征，减少两类状态之间的耦合。
+
+\item \textbf{主要研究工作：}\par\nopagebreak
+作者在 Unitree Go2 上搭载一维倒立摆完成大规模并行训练，消融验证了双评判网络、自适应调权以及双路状态估计的有效性。策略零样本部署到实机后，在斜坡、台阶、翘翘板、草地和外力推撞下都能稳住倒立摆，起步时还会先小幅后退再加速前进以维持平衡。
+
+\item \textbf{研究启发：}\par\nopagebreak
+六足足力分配同样存在速度跟踪与防滑裕度之间的权衡。把冲突目标拆到多个评判网络里训练、部署时只留轻量策略和估计器，计算开销很低；把地形特征与外部负载分开估计的思路，也适合用到斜坡或拖拽负载场景。
+
+\item \textbf{存在的不足与思考：}\par\nopagebreak
+论文中的倒立摆装有绝对编码器，负载状态可以直接精确测得；如果换成无外传感器的足端打滑或吸附状态，观测噪声会大得多。此外，权重切换依赖离散地形难度等级，迁到连续作业任务时需要重新设计。
+
+\end{enumerate}
+
+\subsection{HumanoidNDM: Closing the Training-Deployment Gap of Motion Tracking via Humanoid Neural Dynamics Model}
+
+\begin{center}
+\vspace{-4pt}
+\includegraphics[width=0.80\textwidth]{figures/fig5_paper_humanoidndm_pipeline.png}
+\vspace{-4pt}
+\end{center}
+
+\begin{enumerate}
+
+\item \textbf{主要创新点：}\par\nopagebreak
+针对仿真训练的策略在真机部署时因电机特性或外加负载偏差导致性能下降的问题，论文提出不依赖动捕的三阶段在线微调框架。采数时给参考轨迹加入低频平滑扰动，避免直接加动作噪声引发硬件抖动；建模时只用本体历史数据，结合可微正运动学同时监督关节和连杆位姿，再用可微动力学模型反向传播微调策略，大幅减少真机样本量。
+
+\item \textbf{主要研究工作：}\par\nopagebreak
+作者在 MuJoCo 中测试了负重、刚度变化和低摩擦组合的多种失配工况，仅用 200 条部署轨迹就把位置和旋转误差降低了三到五成，接近重训 PPO 的水平。在 Unitree G1 真机上，也用少量轨迹完成了绑腿负重、单臂电机损坏和拎水桶行走等扰动适应测试。
+
+\item \textbf{研究启发：}\par\nopagebreak
+六足实机调试中同样存在舵机响应和仿真模型不一致的问题。用低频参考扰动安全采集真机数据，再靠本体动力学模型做小样本辨识或微调，可以作为后续不依赖动捕校准执行器特性的参考路径。
+
+\item \textbf{存在的不足与思考：}\par\nopagebreak
+方法主要面向固定配重或电机衰减这类相对时不变的偏差，面对地面摩擦突变等瞬态扰动泛化有限。另外，机身高度依靠持续触地假设推算，明显打滑或腾空时会产生误差。
+
+\end{enumerate}
+
+\section{下一阶段工作计划}
+
+\begin{enumerate}
+
+\item 将平地步行优化部署到六足实机完成对照测试，并跟进新舵机参数复测与整机称重校准。
+
+\item 在服务器上跑完硕士论文路线的先期仿真判停实验，并同步做真机台秤摸底测试，确定后续主攻方向。
+
+\end{enumerate}
+
+\end{document}
